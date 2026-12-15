@@ -1,0 +1,16 @@
+# Python / Kodi cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Logs & local debug artifacts
+kodi.log
+*.log
+.DS_Store
+Thumbs.db
+
+# Old standalone test zips and local changelog in workspace root (repo zips live under zips/)
+/*.zip
+CHANGELOG.md

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.kinoflux" version="1.2.0" name="KinoFlux" provider-name="KinoFlux">
+	<requires>
+		<import addon="xbmc.python" version="3.0.0" />
+		<import addon="script.module.resolveurl" version="5.1.00"/>
+		<import addon="script.module.requests" />
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="kinoflux.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py" start="startup" />
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">KinoFlux</summary>
+		<summary lang="hu_HU">KinoFlux</summary>
+		<description lang="en_GB">[I]A New Generation[/I][CR][CR][B]KinoFlux Movies and TV[/B][CR][CR]This addon does not form part of the Kodi Media Centre. Please do not seek assistance with this addon from any of the Official Kodi Support Channels.[CR][CR]The author does not host any of the content in this addon and takes no responsibility for content found.</description>
+		<description lang="hr_HR">[I]Nova generacija[/I][CR][CR][B]KinoFlux Filmovi i TV serije[/B][CR][CR]Ovaj dodatak ne sadrži dijelove Kodi Medijskog Centra. Ne tražite pomoć za ovaj dodatak na službenim kanalima podrške za Kodi.[CR][CR]Autor ne posjeduje bilo kakav sadržaj u ovom dodatku i ne preuzima bilo kakvu odgovornost za pronađeni sadržaj.</description>
+		<description lang="he_IL">[I]הדור החדש[/I][CR][CR][B]KinoFlux סרטים וסדרות[/B][CR][CR]ההרחבה הזו אינה חלק של Kodi Media Center. אנא אל תבקש עזרה עם ההרחבה זה מכל אחד מערוצי התמיכה הרשמיים של Kodi [CR][CR]. אין למחבר תוכן בהרחבה הזו והמחבר אינו אחראי לתוכן שנמצא.</description>
+		<description lang="hu_HU">[I]Az új generáció[/I][CR][CR][B]KinoFlux Filmek és Sorozatok egy helyen[/B][CR][CR]Ez a kiegészítő nem része a Kodi Media Centernek. Kérlek, ne kérj segítséget ezzel a kiegészítővel kapcsolatosan a hivatalos Kodi fórumokon.[CR][CR]A kiegészítő fejlesztője nem szolgál ki semmilyen, a kiegészítő által elérhető multimédiás tartalmat, csupán keresőként működik. Nem vállalok felelősséget a megtalált tartalomért.</description>
+		<platform>all</platform>
+		<license>GNU-GPL-3.0-or-later</license>
+		<forum></forum>
+		<website></website>
+		<source></source>
+		<disclaimer lang="en_GB">The author of this addon does not host any of the content which is found and has no affiliation with any of the content providers. This addon simply searches websites for content. Use at your own risk!</disclaimer>
+		<disclaimer lang="hr_HR">Autor ovog dodatka ne posjeduje bilo kakav sadržaj koji je pronađen i nije povezan sa bilo kojim izvorom sadržaja. Ovaj dodatak samo pretražuje sadržaj na web stranicama. Koristite ga na vlastitu odgovornost!</disclaimer>
+		<disclaimer lang="he_IL">מחבר ההרחבה זה אינו מארח את התוכן שיתכן ויימצא ואין לו זיקה לאף אחד מספקי התוכן. הרחבה רק מחפשת תוכן שקיים באתרי אינטרנט. השימוש בהרחבה הוא על אחריותך בלבד!</disclaimer>
+		<disclaimer lang="hu_HU">A kiegészítő fejlesztője nem szolgál ki semmilyen, a kiegészítő által elérhető multimédiás tartalmat, csupán keresőként működik. Nem vállalok felelősséget a megtalált tartalomért.</disclaimer>
+		<assets>
+			<icon>icon.png</icon>
+			<fanart>fanart.jpg</fanart>
+		</assets>
+		<news>v1.2.0: KinoFlux rebrand, Kodi 22 (Piers) kompatibilitás, settings.xml version="1" migráció, offline dead-host gyorsszűrő, párhuzamosított hdmozi/filmezek scraperek, SQLite WAL fejlesztések és mind a 13 aktív magyar scraper javítása.</news>
+	</extension>
+</addon>
