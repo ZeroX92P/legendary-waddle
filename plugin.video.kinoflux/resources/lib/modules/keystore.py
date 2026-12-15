@@ -12,6 +12,7 @@ _VAULT = {
     "tmdb": "=4HhfVkrCtQO+JtWWg/Fe5mLCyVF4PEBrtH0fNx+S8lb",
     "tvdb": "9DxXrd31VdhqJ11OiZ9DCZKXf5mKHCEFqiED3lCgcxx+XkVb",
     "fanart": "=oyiaFEqTolY2FdWG1PFJsjfKuwRse0DvZHgPUhrJVga",
+    "yt_innertube": "QzScnfkViwCxa8WqdMGF9F/DWtPB3JzJnngVOfwDsJW8Uc3/LU3G",
 }
 
 _CACHE = {}

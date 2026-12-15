@@ -9,7 +9,7 @@ import re
 import urllib.parse
 from sys import argv
 
-from resources.lib.modules import client, control
+from resources.lib.modules import client, control, keystore
 
 _YT_ID_RE = re.compile(r"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})")
 
@@ -19,7 +19,7 @@ class trailer:
         self.base_link = "https://www.youtube.com"
         self.youtubei_search_url = (
             "https://youtubei.googleapis.com/youtubei/v1/search"
-            "?key=AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc&prettyPrint=false"
+            "?key=%s&prettyPrint=false" % keystore.get_key("yt_innertube")
         )
         self.youtubei_headers = {
             "Connection": "keep-alive",
