@@ -10,6 +10,7 @@ and forced kodi.log diagnostics.
 import hashlib
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -151,7 +152,35 @@ class source:
                     or ""
                 )
             duration = 0 if refresh else 24
-            return cache.get(self._get_guest_cookie, duration, "guest") or ""
+            guest_cookie = (
+                cache.get(self._get_guest_cookie, duration, "guest") or ""
+            )
+            saved_session = self._guest_session()
+            return _merge_cookies(guest_cookie, saved_session)
+
+    def _is_guest(self):
+        if (control.setting("netmozi.tvcode") or "").lower() in ("true", "1"):
+            return False
+        return not (self.username and self.password)
+
+    def _guest_session(self, cookie=None):
+        """Persist guest PHPSESSID from loadLinks captcha (6h server exemption)."""
+        path = os.path.join(control.dataPath, "netmozi_guest.session")
+        if cookie is not None:
+            try:
+                control.makeFile(control.dataPath)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(cookie.strip())
+            except Exception as exc:
+                _debug("guest_session save error: %s" % exc)
+            return cookie
+        try:
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    return f.read().strip()
+        except Exception as exc:
+            _debug("guest_session read error: %s" % exc)
+        return ""
 
     def _get_guest_cookie(self, mode="guest"):
         cookie = (
@@ -412,23 +441,100 @@ class source:
                     load_url = urljoin(
                         self.base_link, self.load_links_link % (movie_id, csrf)
                     )
-                    resp = client.request(
+                    res = client.request(
                         load_url,
                         post=post_data,
                         cookie=site_cookie,
                         referer=page_url,
                         headers=self._req_headers(_XHR_HEADERS),
+                        output="extended",
                         error=True,
                         decode=True,
                         alpn=False,
                         timeout="15",
                     )
-                    if resp:
+                    if res:
+                        resp_body, _, _, _, resp_cookie = res
                         try:
-                            data = json.loads(resp)
+                            data = json.loads(resp_body or "")
                         except ValueError:
                             data = {"success": 0}
+                        session_cookie = resp_cookie or ""
+                        solved_captcha = False
+                        req_cookie = site_cookie
+                        for attempt in range(3):
+                            if not (
+                                data.get("captcha") == 1 and data.get("html")
+                            ):
+                                break
+                            if data.get("error"):
+                                try:
+                                    xbmcgui.Dialog().notification(
+                                        "NetMozi",
+                                        str(data["error"]),
+                                        xbmcgui.NOTIFICATION_ERROR,
+                                    )
+                                except Exception:
+                                    pass
+                            req_cookie = _merge_cookies(
+                                req_cookie, session_cookie
+                            )
+                            solved = self._read_captcha_form(
+                                data["html"], self.base_link, req_cookie
+                            )
+                            if not solved:
+                                _debug(
+                                    "loadLinks captcha cancelled or disabled"
+                                )
+                                return [], None, req_cookie
+                            answer, fields = solved
+                            retry_post = dict(post_data)
+                            retry_post["captcha"] = answer
+                            retry_post["csrf_token"] = fields["csrf_token"]
+                            retry_post["captcha_context"] = fields.get(
+                                "captcha_context", ""
+                            )
+                            res = client.request(
+                                load_url,
+                                post=retry_post,
+                                cookie=req_cookie,
+                                referer=page_url,
+                                headers=self._req_headers(_XHR_HEADERS),
+                                output="extended",
+                                error=True,
+                                decode=True,
+                                alpn=False,
+                                timeout="15",
+                            )
+                            if not res:
+                                data = {"success": 0}
+                                break
+                            resp_body, _, _, _, retry_cookie = res
+                            try:
+                                data = json.loads(resp_body or "")
+                            except ValueError:
+                                data = {"success": 0}
+                            session_cookie = _merge_cookies(
+                                session_cookie, retry_cookie or ""
+                            )
+                            solved_captcha = True
+
+                        site_cookie = _merge_cookies(
+                            req_cookie, session_cookie
+                        )
                         if data.get("success") == 1:
+                            if (
+                                solved_captcha
+                                and session_cookie
+                                and self._is_guest()
+                            ):
+                                with _SITE_COOKIE_LOCK:
+                                    self._guest_session(
+                                        _merge_cookies(
+                                            self._guest_session(),
+                                            session_cookie,
+                                        )
+                                    )
                             if data.get("linkPayload"):
                                 try:
                                     movie_urls = linkpayload.unpack(
@@ -440,11 +546,19 @@ class source:
                             else:
                                 html = data.get("html", "")
                                 movie_urls = _extract_details_links(html)
-                                if not movie_urls and "link-provider-table" in html:
+                                if (
+                                    not movie_urls
+                                    and "link-provider-table" in html
+                                ):
                                     direct_html = html
                             _debug(
                                 "loadLinks movie_urls=%d -> %s"
                                 % (len(movie_urls or []), movie_urls)
+                            )
+                        else:
+                            _debug(
+                                "loadLinks unsuccessful: %s"
+                                % (resp_body or "")[:200]
                             )
 
         mindjart = (
@@ -456,24 +570,23 @@ class source:
             if movie_urls
             else []
         )
-        return (mindjart or movie_urls), direct_html
+        return (mindjart or movie_urls), direct_html, site_cookie
 
-    def _solve_link_captcha(self, content, url, cookie):
+    def _read_captcha_form(self, content, url, cookie):
         if control.setting("hosts.captcha") != "true":
             _debug("captcha found, de hosts.captcha != true")
-            return False, cookie
-        form = re.search(
-            r'<form[^>]*data-link-captcha[^>]*data-endpoint="([^"]+)"', content
-        )
+            return None
         image = re.search(
             r'<img[^>]*src="([^"]+)"[^>]*data-link-captcha-image', content
         )
         fields = dict(
-            re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', content)
+            re.findall(
+                r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', content
+            )
         )
-        if not form or not image or "csrf_token" not in fields:
+        if not image or "csrf_token" not in fields:
             _debug("captcha form parse failed")
-            return False, cookie
+            return None
         img_bytes = client.request(
             urljoin(url, client.replaceHTMLCodes(image.group(1))),
             cookie=cookie,
@@ -486,9 +599,14 @@ class source:
         )
         if not img_bytes:
             _debug("captcha image fetch failed")
-            return False, cookie
+            return None
         control.makeFile(control.dataPath)
-        img_path = os.path.join(control.dataPath, "netmozi_captcha.png")
+        # Unique filename per attempt so Kodi's texture cache does not show a stale captcha image
+        img_path = os.path.join(
+            control.dataPath,
+            "netmozi_captcha_%d_%d.png"
+            % (int(time.time() * 1000), random.randint(0, 9999)),
+        )
         try:
             with open(img_path, "wb") as f:
                 f.write(img_bytes)
@@ -499,11 +617,24 @@ class source:
                     os.remove(img_path)
             except Exception:
                 pass
-        if not answer:
+        if not answer or not answer.strip():
             _debug("captcha no answer")
+            return None
+        return answer.strip().upper(), fields
+
+    def _solve_link_captcha(self, content, url, cookie):
+        form = re.search(
+            r'<form[^>]*data-link-captcha[^>]*data-endpoint="([^"]+)"', content
+        )
+        if not form:
+            _debug("captcha form endpoint parse failed")
             return False, cookie
+        solved = self._read_captcha_form(content, url, cookie)
+        if not solved:
+            return False, cookie
+        answer, fields = solved
         post_data = {
-            "captcha": answer.strip().upper(),
+            "captcha": answer,
             "csrf_token": fields["csrf_token"],
             "captcha_context": fields.get("captcha_context", ""),
             "token": fields.get("token", ""),
@@ -682,7 +813,7 @@ class source:
                     )
                     return sources
 
-            movie_urls, direct_html = self._get_movie_urls(
+            movie_urls, direct_html, site_cookie = self._get_movie_urls(
                 url_content, site_cookie, page_url
             )
             link_cookie = site_cookie
