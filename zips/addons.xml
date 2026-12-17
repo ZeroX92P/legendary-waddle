@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="plugin.video.kinoflux" version="1.2.1" name="KinoFlux" provider-name="KinoFlux">
+<addon id="plugin.video.kinoflux" version="1.2.2" name="KinoFlux" provider-name="KinoFlux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0" />
 		<import addon="script.module.resolveurl" version="5.1.00"/>
@@ -30,7 +30,7 @@
 			<icon>icon.png</icon>
 			<fanart>fanart.jpg</fanart>
 		</assets>
-		<news>v1.2.1: Beépített kulcstároló (keystore) a trailer keresőhöz is, GitHub automata frissítési tesztkiadás.</news>
+		<news>v1.2.2: NetMozi vendég captcha kezelése a linklista előtt (6 órás munkamenet-süti mentéssel) és egyedi captcha kép fájlnév a Kodi képcache elkerülésére.</news>
 	</extension>
 </addon>
 <addon id="repository.kinoflux" name="KinoFlux Repository" version="1.0.0" provider-name="KinoFlux">
